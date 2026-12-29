@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+  <title>Puerta RF 433 MHz</title>
+  <style>
+    :root {
+      --bg: #070b09;
+      --panel: #0e1612;
+      --text: #f3fbf5;
+      --muted: #8fa398;
+      --blue: #0a84ff;
+      --emerald: #00d977;
+      --neon: #39ff14;
+      --neon-soft: rgba(57, 255, 20, 0.38);
+      --danger: #ff453a;
+      --script: "Lucida Handwriting", "Segoe Script", "Brush Script MT", cursive;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      background: radial-gradient(circle at 50% 14%, rgba(57, 255, 20, 0.14), transparent 46%),
+                  radial-gradient(circle at 18% 85%, rgba(10, 132, 255, 0.11), transparent 50%), var(--bg);
+      color: var(--text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow-x: hidden;
+    }
+    .app {
+      position: relative; width: min(360px, 92vw); display: flex; flex-direction: column; align-items: center;
+      gap: 16px; padding: 22px 18px; border-radius: 26px;
+      background: linear-gradient(165deg, rgba(20, 34, 27, 0.9), rgba(10, 15, 13, 0.94));
+      border: 1px solid rgba(57, 255, 20, 0.22); overflow: hidden;
+    }
+    .top-bar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted);
+      padding: 6px 11px; border-radius: 999px; background: rgba(57, 255, 20, 0.05); border: 1px solid rgba(57, 255, 20, 0.18);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #5c6470; }
+    .badge.connected .dot { background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+    .badge.error .dot { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+    .badge.tx .dot { background: var(--neon); box-shadow: 0 0 14px var(--neon); }
+    #btnRetry {
+      padding: 8px 11px; border-radius: 12px; border: 1px solid rgba(10, 132, 255, 0.5);
+      background: rgba(10, 132, 255, 0.22); color: #dff4ff; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    #btnRetry.connected { border-color: rgba(10, 132, 255, 0.8); color: #e6f3ff; }
+    #btnRetry.error { border-color: rgba(255, 69, 58, 0.8); background: rgba(255, 69, 58, 0.22); color: #ffd6d3; }
+    #btnGear {
+      width: 34px; height: 34px; border-radius: 12px; border: 1px solid rgba(57, 255, 20, 0.25);
+      background: rgba(255, 255, 255, 0.04); color: var(--neon); font-size: 1.05rem; cursor: pointer;
+    }
+    .stage { position: relative; width: 244px; height: 244px; display: grid; place-items: center; }
+    #btnPulse {
+      width: 190px; height: 190px; border-radius: 50%; border: 4px solid rgba(57, 255, 20, 0.35);
+      background: radial-gradient(circle at 30% 25%, #1f3b2c, #0c1612 72%); color: var(--text);
+      font-size: 1.22rem; font-weight: 800; cursor: pointer;
+    }
+    #btnPulse.connected { border-color: #38a2ff; background: radial-gradient(circle at 30% 25%, #248eff, #004ec2 72%); }
+    #btnPulse.sim-ready { border-color: rgba(57, 255, 20, 0.72); background: radial-gradient(circle at 30% 25%, #1d5c3b, #0b2419 72%); }
+    #btnPulse.neon-active {
+      transform: scale(0.93); color: #051603; border-color: #c8ffb3;
+      background: radial-gradient(circle at 35% 30%, #b5ff96, var(--neon) 56%, #14b800);
+      box-shadow: 0 0 30px var(--neon), 0 0 74px rgba(57, 255, 20, 0.72);
+    }
+    .rf-box {
+      width: 100%; padding: 12px 14px; border-radius: 14px; background: #09100d;
+      border: 1px solid rgba(57, 255, 20, 0.18); display: flex; flex-direction: column; gap: 8px;
+    }
+    .rf-header { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); font-family: monospace; min-height: 1.1em; }
+    .rf-stream { display: flex; align-items: center; gap: 4px; height: 22px; }
+    .bit { flex: 1; height: 6px; border-radius: 999px; background: #1a2b22; }
+    .bit.on { height: 20px; background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+    #codeReadout { font-size: 0.78rem; color: var(--neon); font-family: monospace; }
+    #status, #lastAttempt { font-size: 0.82rem; color: var(--muted); text-align: center; }
+    .credits { width: 100%; padding-top: 10px; border-top: 1px solid rgba(57, 255, 20, 0.16); text-align: center; font-size: 0.78rem; color: var(--muted); }
+    .credits .sig { display: block; font-family: var(--script); font-size: 1.12rem; color: var(--neon); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; place-items: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(360px, 95vw); border-radius: 22px; padding: 18px; background: #0d1612; border: 1px solid rgba(57,255,20,0.32); display: flex; flex-direction: column; gap: 12px; }
+    .modal-head, .field-row, .sim-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .input-key { flex: 1; padding: 10px; border-radius: 12px; border: 1px solid rgba(57,255,20,0.25); background: #070d0a; color: var(--text); }
+    .btn-action, .btn-close { padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(57,255,20,0.35); background: rgba(57,255,20,0.12); color: var(--text); cursor: pointer; }
+    .btn-action.danger { border-color: rgba(255,69,58,0.55); background: rgba(255,69,58,0.15); color: #ffd6d3; }
+    .diag-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .diag-box { padding: 10px; border-radius: 10px; background: #070d0a; font-family: monospace; font-size: 0.74rem; white-space: pre-wrap; }
+    .diag-box.full { grid-column: 1 / -1; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top-bar">
+      <div class="badge" id="badge"><span class="dot"></span><span id="badgeText">DESCONECTADO</span></div>
+      <div class="top-actions">
+        <button id="btnRetry" type="button">CONECTAR</button>
+        <button id="btnGear" type="button" aria-label="Configuración">⚙</button>
+      </div>
+    </div>
+    <div class="stage"><button id="btnPulse" type="button">PULSO RF</button></div>
+    <section class="rf-box">
+      <div class="rf-header"><span>433.92 MHz · TX</span><span id="freqState"></span></div>
+      <div class="rf-stream" id="rfStream"></div>
+      <div id="codeReadout">CODE: ---- ---- ---- ----</div>
+    </section>
+    <div id="status">Enlazando con el módulo automáticamente...</div>
+    <div id="lastAttempt">Último intento: ninguno</div>
+    <footer class="credits"><span>Desarrollado por <strong>Josué Sánchez</strong></span><span class="sig">Joshito</span></footer>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-head"><strong>Configuración</strong><button class="btn-close" id="btnCloseModal" type="button">Cerrar</button></div>
+      <div id="authPanel">
+        <div class="field-row">
+          <input class="input-key" id="inputKey" type="password" placeholder="Clave de acceso" />
+          <button class="btn-action" id="btnUnlock" type="button">Entrar</button>
+        </div>
+        <div id="authMsg" style="color:#ff8a84;font-size:0.8rem;margin-top:6px;"></div>
+      </div>
+      <div id="adminPanel" class="hidden">
+        <label class="sim-row"><span>Simulación RF (sin módulo)</span><input id="switchSim" type="checkbox" /></label>
+        <div class="field-row" style="margin-top:8px;">
+          <button class="btn-action" id="btnRunDiag" type="button">Diagnóstico</button>
+          <button class="btn-action" id="btnResetStack" type="button">Reiniciar BLE</button>
+        </div>
+        <div class="field-row" style="margin-top:8px;">
+          <button class="btn-action danger" id="btnClearCache" type="button">Borrar ID</button>
+          <button class="btn-action" id="btnLock" type="button">Bloquear</button>
+        </div>
+        <div class="diag-grid" style="margin-top:8px;">
+          <div class="diag-box" id="diagBridge">Bridge: --</div>
+          <div class="diag-box" id="diagLink">Enlace: --</div>
+          <div class="diag-box" id="diagBattery">Batería: --</div>
+          <div class="diag-box" id="diagGpio4">GPIO 4: --</div>
+          <div class="diag-box full" id="diagDetail">Sin diagnóstico.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ACCESS_KEY="Joshito", DEVICE_NAME="ESP32_Puerta_BLE";
+    const SERVICE_UUID="6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const RX_UUID="6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+    const TX_UUID="6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+    const STORAGE_KEY="esp32_puerta_device_id", PULSO_MS=650;
+    let deviceId=null, webRxChar=null, capBle=null, bleReady=false, notifyActive=false, enviando=false, connecting=false, simMode=false, unlocked=false, animTimer=null, lastError="ninguno";
+    let telemetry={ gpio4:null, vbat:null, pct:null, source:"sin datos", updatedAt:"--" };
+
+    const badge=document.getElementById("badge"), badgeText=document.getElementById("badgeText"), btnRetry=document.getElementById("btnRetry"),
+          btnGear=document.getElementById("btnGear"), modalBackdrop=document.getElementById("modalBackdrop"), btnCloseModal=document.getElementById("btnCloseModal"),
+          authPanel=document.getElementById("authPanel"), adminPanel=document.getElementById("adminPanel"), inputKey=document.getElementById("inputKey"),
+          btnUnlock=document.getElementById("btnUnlock"), authMsg=document.getElementById("authMsg"), switchSim=document.getElementById("switchSim"),
+          btnRunDiag=document.getElementById("btnRunDiag"), btnResetStack=document.getElementById("btnResetStack"), btnClearCache=document.getElementById("btnClearCache"),
+          btnLock=document.getElementById("btnLock"), diagBridge=document.getElementById("diagBridge"), diagLink=document.getElementById("diagLink"),
+          diagBattery=document.getElementById("diagBattery"), diagGpio4=document.getElementById("diagGpio4"), diagDetail=document.getElementById("diagDetail"),
+          btnPulse=document.getElementById("btnPulse"), rfStream=document.getElementById("rfStream"), freqState=document.getElementById("freqState"),
+          codeReadout=document.getElementById("codeReadout"), statusEl=document.getElementById("status"), lastAttemptEl=document.getElementById("lastAttempt");
+
+    const bits=Array.from({length:16},()=>{const el=document.createElement("span");el.className="bit";rfStream.appendChild(el);return el;});
+    const getCapBle=()=>window.Capacitor?.Plugins?.BluetoothLe||null;
+    const isRealConnected=()=>Boolean(capBle?deviceId:webRxChar);
+    const isConnected=()=>simMode||isRealConnected();
+    const toB64=t=>btoa(String.fromCharCode(...new TextEncoder().encode(t)));
+
+    function decodeVal(v){
+      if(v instanceof DataView)return new TextDecoder().decode(v.buffer);
+      const bin=atob(String(v||"")), b=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);
+      return new TextDecoder().decode(b);
+    }
+
+    function setLinkState(s){
+      badge.classList.remove("connected","error","tx"); btnRetry.classList.remove("connected","error");
+      if(s==="connected"){badge.classList.add("connected");badgeText.textContent="CONECTADO";btnRetry.classList.add("connected");btnRetry.textContent="CONECTADO";}
+      else if(s==="error"){badge.classList.add("error");badgeText.textContent="ERROR";btnRetry.classList.add("error");btnRetry.textContent="ERROR";}
+      else if(s==="tx"){badge.classList.add("tx");badgeText.textContent="TRASMITIENDO";btnRetry.classList.add("connected");btnRetry.textContent="CONECTADO";}
+      else{badgeText.textContent="DESCONECTADO";btnRetry.textContent="DESCONECTADO";}
+    }
+
+    function renderTelemetry(){
+      diagBattery.textContent=`Batería: ${typeof telemetry.pct==="number"?telemetry.pct+"%":"--"}\nVoltaje: ${typeof telemetry.vbat==="number"?telemetry.vbat.toFixed(2)+" V":"--"}`;
+      diagGpio4.textContent=`GPIO 4: ${telemetry.gpio4===1?"ON (1)":telemetry.gpio4===0?"OFF (0)":"--"}\nFuente: ${telemetry.source}`;
+    }
+
+    function playAnim(){
+      clearInterval(animTimer); btnPulse.classList.add("neon-active"); setLinkState("tx"); freqState.textContent="GENERANDO CÓDIGOS";
+      const t0=performance.now();
+      animTimer=setInterval(()=>{
+        const e=performance.now()-t0;
+        bits.forEach((b,i)=>b.classList.toggle("on",Math.random()>0.42&&((i+Math.floor(e/45))%2===0||Math.random()>0.5)));
+        codeReadout.textContent=`RF-433 ${[0,0,0].map(()=>Math.floor(Math.random()*0xffff).toString(16).toUpperCase().padStart(4,"0")).join(" ")}`;
+        if(e>=PULSO_MS){clearInterval(animTimer);bits.forEach(b=>b.classList.remove("on"));btnPulse.classList.remove("neon-active");freqState.textContent="";setLinkState(isRealConnected()?"connected":"disconnected");}
+      },55);
+    }
+
+    async function suscribirTx(id){
+      if(!capBle||!id||notifyActive)return;
+      try{
+        await capBle.startNotifications({deviceId:id,service:SERVICE_UUID,characteristic:TX_UUID},raw=>{
+          try{
+            const d=JSON.parse(decodeVal(raw?.value??raw).trim());
+            if(typeof d.gpio4==="number")telemetry.gpio4=d.gpio4?1:0;
+            if(typeof d.vbat==="number")telemetry.vbat=d.vbat;
+            if(typeof d.pct==="number")telemetry.pct=d.pct;
+            telemetry.source="BLE TX"; telemetry.updatedAt=new Date().toLocaleTimeString();
+            if(unlocked)renderTelemetry();
+          }catch(_){}
+        });
+        notifyActive=true;
+      }catch(_){notifyActive=false;}
+    }
+
+    async function enlazar(){
+      if(connecting)return; connecting=true; btnRetry.disabled=true; btnRetry.textContent="CONECTANDO...";
+      try{
+        capBle=getCapBle();
+        if(capBle){
+          if(!bleReady){await capBle.initialize({androidNeverForLocation:true});bleReady=true;}
+          const saved=localStorage.getItem(STORAGE_KEY);
+          if(saved){
+            try{await Promise.race([capBle.connect({deviceId:saved}),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout_connect")),2000))]);deviceId=saved;}
+            catch(_){try{await capBle.disconnect({deviceId:saved});}catch(__){}localStorage.removeItem(STORAGE_KEY);}
+          }
+          if(!deviceId){
+            const found=await new Promise((res,rej)=>{
+              let done=false;
+              const finish=(err,id)=>{if(done)return;done=true;clearTimeout(tm);capBle.stopLEScan().catch(()=>{});err?rej(err):res(id);};
+              const tm=setTimeout(()=>finish(new Error("Módulo no encontrado")),4500);
+              capBle.requestLEScan({services:[SERVICE_UUID],allowDuplicates:false},r=>{
+                const id=r?.device?.deviceId, name=r?.device?.name||r?.localName||"", uuids=r?.uuids||[];
+                if(id&&(uuids.some(u=>String(u).toLowerCase()===SERVICE_UUID)||name===DEVICE_NAME))finish(null,id);
+              }).catch(e=>finish(e));
+            });
+            await Promise.race([capBle.connect({deviceId:found}),new Promise((_,r)=>setTimeout(()=>r(new Error("timeout_connect")),3500))]);
+            deviceId=found; localStorage.setItem(STORAGE_KEY,found);
+          }
+          await suscribirTx(deviceId);
+        }else{
+          if(!navigator.bluetooth)throw new Error("Enlace no disponible en este entorno");
+          const dev=await navigator.bluetooth.requestDevice({filters:[{name:DEVICE_NAME}],optionalServices:[SERVICE_UUID]});
+          const srv=await dev.gatt.connect(); const svc=await srv.getPrimaryService(SERVICE_UUID); webRxChar=await svc.getCharacteristic(RX_UUID);
+        }
+        lastError="ninguno"; setLinkState("connected"); btnPulse.classList.add("connected"); statusEl.textContent="Conectado — pulsa para activar";
+      }catch(e){
+        lastError=e?.message||String(e); deviceId=null; webRxChar=null; notifyActive=false;
+        setLinkState("error"); btnPulse.classList.remove("connected"); statusEl.textContent="Error: "+lastError;
+        lastAttemptEl.textContent="Último intento: error ("+new Date().toLocaleTimeString()+")";
+      }finally{connecting=false;btnRetry.disabled=false;if(unlocked)runDiag();}
+    }
+
+    async function enviarPulso(){
+      if(enviando)return;
+      if(!isConnected()){await enlazar();if(!isConnected())return;}
+      enviando=true; playAnim();
+      if(simMode&&!isRealConnected()){telemetry.gpio4=1;telemetry.source="simulación";if(unlocked)renderTelemetry();setTimeout(()=>{telemetry.gpio4=0;if(unlocked)renderTelemetry();},PULSO_MS);}
+      try{
+        const stamp=new Date().toLocaleTimeString();
+        if(!(simMode&&!isRealConnected())){
+          if(capBle&&deviceId)await capBle.writeWithoutResponse({deviceId,service:SERVICE_UUID,characteristic:RX_UUID,value:toB64("PULSO\n")});
+          else if(webRxChar)await webRxChar.writeValue(new TextEncoder().encode("PULSO\n"));
+        }
+        statusEl.textContent=(simMode&&!isRealConnected()?"Simulación enviada":"Pulso RF enviado")+" ("+stamp+")";
+        lastAttemptEl.textContent="Último intento: OK · "+stamp;
+      }catch(e){
+        lastError=e?.message||String(e); statusEl.textContent="Error al enviar: "+lastError; setLinkState("error");
+      }finally{setTimeout(()=>enviando=false,PULSO_MS);}
+    }
+
+    async function runDiag(){
+      capBle=getCapBle();
+      let bleState="N/A";
+      if(capBle){try{bleState=(await capBle.isEnabled())?.value?"ENCENDIDO":"APAGADO";}catch(e){bleState="ERR";}}
+      diagBridge.textContent=`Bridge: ${capBle?"Capacitor BLE":(navigator.bluetooth?"Web BLE":"Sin stack")}\nBLE: ${bleState}`;
+      diagLink.textContent=`Enlace: ${isRealConnected()?"ACTIVO":"INACTIVO"}\nNotify TX: ${notifyActive?"ON":"OFF"}`;
+      renderTelemetry();
+      diagDetail.textContent=`ID: ${deviceId||"ninguno"}\nGuardado: ${localStorage.getItem(STORAGE_KEY)||"ninguno"}\nÚltima TX: ${telemetry.updatedAt}\nError: ${lastError}`;
+    }
+
+    btnGear.onclick=()=>{authMsg.textContent="";inputKey.value="";authPanel.classList.toggle("hidden",unlocked);adminPanel.classList.toggle("hidden",!unlocked);modalBackdrop.classList.add("open");if(unlocked)runDiag();};
+    btnCloseModal.onclick=()=>modalBackdrop.classList.remove("open");
+    btnUnlock.onclick=()=>{if(inputKey.value===ACCESS_KEY){unlocked=true;authPanel.classList.add("hidden");adminPanel.classList.remove("hidden");runDiag();}else authMsg.textContent="Clave incorrecta";};
+    btnLock.onclick=()=>{unlocked=false;adminPanel.classList.add("hidden");authPanel.classList.remove("hidden");};
+    switchSim.onchange=()=>{simMode=switchSim.checked;btnPulse.classList.toggle("sim-ready",simMode&&!isRealConnected());if(simMode&&telemetry.vbat===null){telemetry.vbat=3.92;telemetry.pct=74;}if(unlocked)runDiag();};
+    btnRunDiag.onclick=runDiag;
+    btnResetStack.onclick=async()=>{try{if(capBle&&deviceId)await capBle.disconnect({deviceId});if(capBle)await capBle.stopLEScan();}catch(_){}bleReady=false;deviceId=null;notifyActive=false;setLinkState("disconnected");await enlazar();};
+    btnClearCache.onclick=async()=>{try{if(capBle&&deviceId)await capBle.disconnect({deviceId});}catch(_){}localStorage.removeItem(STORAGE_KEY);deviceId=null;notifyActive=false;telemetry={gpio4:null,vbat:null,pct:null,source:"sin enlace",updatedAt:"--"};setLinkState("disconnected");if(unlocked)runDiag();};
+    btnRetry.onclick=enlazar;
+    btnPulse.onclick=enviarPulso;
+    window.addEventListener("DOMContentLoaded",()=>{renderTelemetry();enlazar();});
+  </script>
+</body>
+</html>

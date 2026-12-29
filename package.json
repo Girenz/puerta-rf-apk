@@ -1,0 +1,19 @@
+{
+  "name": "puerta-rf-apk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Control BLE para puerta RF 433 MHz con ESP32-C3 Super Mini y Capacitor",
+  "scripts": {
+    "cap:add:android": "cap add android",
+    "cap:sync": "cap sync android",
+    "cap:open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor-community/bluetooth-le": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

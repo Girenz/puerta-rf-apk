@@ -1,0 +1,8 @@
+{
+  "appId": "com.joshito.puertarf",
+  "appName": "Puerta RF",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
