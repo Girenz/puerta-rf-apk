@@ -100,9 +100,6 @@
       </div>
 
       <div class="flex items-center gap-2 text-[11px] font-mono text-slate-300 flex-wrap">
-        <button id="download-html-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 font-semibold transition cursor-pointer">
-          <span>⬇ Descargar HTML</span>
-        </button>
         <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1e293b] border border-slate-700/80">
           <span class="w-2 h-2 rounded-full bg-rf"></span> BLE / RF
         </span>
@@ -165,7 +162,7 @@
               alt="Diagrama oficial Control RF con cargador USB-C, ESP32-C3 Super Mini, HT7330, PC817 y contactos S1 y S2"
               class="w-full max-h-[540px] object-contain"
               onerror="handleDiagramFallback(this)"
-            />
+             onclick="openDiagramFullscreen(this.src,this.alt)"/>
             <div id="official-diagram-fallback" class="hidden p-6 text-center max-w-xl space-y-2">
               <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 font-mono font-bold text-base">JPG</div>
               <h3 class="text-sm font-bold text-white">Imagen local no disponible</h3>
@@ -664,5 +661,5 @@ void loop() { delay(50); }</code></pre>
       logEl.innerHTML = '<div class="text-slate-500">[INIT] Registro limpiado.</div>';
     });
   </script>
-</body>
+<div id="diagram-lightbox" onclick="closeDiagramFullscreen()" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(2,6,23,0.96);align-items:center;justify-content:center;padding:12px;"><button type="button" onclick="event.stopPropagation();closeDiagramFullscreen()" style="position:fixed;top:14px;right:14px;padding:8px 14px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#f8fafc;font-weight:700;">Cerrar</button><img id="diagram-lightbox-img" onclick="event.stopPropagation()" style="max-width:100%;max-height:100%;object-fit:contain;" /></div><script>function openDiagramFullscreen(s,a){var b=document.getElementById("diagram-lightbox"),i=document.getElementById("diagram-lightbox-img");if(b&&i&&s){i.src=s;i.alt=a||"";b.style.display="flex";}}function closeDiagramFullscreen(){var b=document.getElementById("diagram-lightbox");if(b)b.style.display="none";}</script></body>
 </html>

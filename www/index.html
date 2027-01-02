@@ -111,7 +111,7 @@
 
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal">
-      <div class="modal-head"><strong>Configuración</strong><button type="button" onclick="abrirManual()">Manual y diagramas</button><button class="btn-close" id="btnCloseModal" type="button">Cerrar</button></div>
+      <div class="modal-head"><strong>Configuración</strong><button type="button" onclick="abrirManual()" style="display:none;"Manual y diagramas</button><button class="btn-close" id="btnCloseModal" type="button">Cerrar</button></div>
       <div id="authPanel">
         <div class="field-row">
           <input class="input-key" id="inputKey" type="password" placeholder="Clave de acceso" /><label style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;color:#cbd5e1;font-size:13px;cursor:pointer;"><input id="chk-mostrar-pass" type="checkbox" onchange="togglePasswordVisibility(this.checked)" /><span>Mostrar contraseña</span></label>
@@ -295,5 +295,5 @@
 
 <div id="modal-manual" style="display:none;position:fixed;inset:0;background:#0f172a;z-index:9999;flex-direction:column;"><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1e293b;border-bottom:1px solid #334155;"><strong style="color:#fff;">Manual y Diagramas — Control RF</strong><button type="button" onclick="cerrarManual()">Cerrar</button></div><iframe src="./manual.html" style="flex:1;width:100%;border:0;"></iframe></div>
 <script>function abrirManual(){document.getElementById("modal-manual").style.display="flex";}function cerrarManual(){document.getElementById("modal-manual").style.display="none";}</script>
-</body>
+<script>(function(){var ok=false;function lock(v){ok=!v;document.querySelectorAll("[onclick*=abrirManual]").forEach(function(b){b.style.display=v?"none":"";b.disabled=v;});if(v&&typeof cerrarManual==="function")cerrarManual();}window.unlockManualAccess=function(){lock(false);};window.lockManualAccess=function(){lock(true);};var o=window.abrirManual;window.abrirManual=function(){if(!ok){var i=document.getElementById("inputKey");if(i)i.focus();return;}if(typeof o==="function")o();};document.addEventListener("DOMContentLoaded",function(){lock(true);});window.addEventListener("rf-auth-ok",function(){lock(false);});})();</script></body>
 </html>
