@@ -3,19 +3,152 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Control RF — Manual Oficial</title>
+  <title>Control RF — Manual Técnico Oficial</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
-    .card { max-width: 920px; margin: 0 auto; background: #1e293b; border-radius: 12px; padding: 20px; }
-    img { width: 100%; height: auto; border-radius: 8px; border: 1px solid #334155; }
-    code { background: #0f172a; padding: 2px 6px; border-radius: 4px; }
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; line-height: 1.5; }
+    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+    h1, h2 { margin-top: 0; color: #fff; }
+    h2 { font-size: 1.2rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .badge { display: inline-block; background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; }
+    img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); display: block; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--accent); font-weight: 600; }
+    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.85rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #7dd3fc; }
+    ul { padding-left: 20px; margin: 8px 0 0; }
+    li { margin-bottom: 6px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Control RF — Diagrama Oficial</h1>
-    <p>Arquitectura: <code>ESP32-C3 Super Mini</code> + <code>PC817 (GPIO4)</code> + <code>HT7330 (3.0V)</code> + divisor <code>VBAT (GPIO2)</code>.</p>
-    <img src="../resources/diagrama-oficial.jpg" alt="Diagrama oficial Control RF" />
+  <div class="container">
+    <div class="card">
+      <span class="badge">Control RF · Oficial</span>
+      <h1>Manual Técnico: Control RF (ESP32-C3 Super Mini)</h1>
+      <p class="muted">Arquitectura con batería LiPo/18650 de 3.7 V, módulo cargador USB-C con protección, switch general ON/OFF, regulador LDO HT7330 (3.0 V), optoacoplador PC817 y telemetría VBAT en GPIO2.</p>
+    </div>
+
+    <div class="card">
+      <h2>1. Diagrama Oficial de Conexión</h2>
+      <p class="muted">Imagen cargada desde <code>../resources/diagrama-oficial.jpg</code> (si no carga en GitHub Pages o vista previa local, confirma que la carpeta <code>resources/</code> esté al mismo nivel que <code>www/</code>).</p>
+      <img src="../resources/diagrama-oficial.jpg" alt="Diagrama oficial Control RF con cargador USB-C, ESP32-C3 Super Mini, HT7330, PC817 y contactos S1/S2" />
+    </div>
+
+    <div class="card">
+      <h2>2. Lista de Componentes</h2>
+      <ul>
+        <li><strong>ESP32-C3 Super Mini</strong> (x1) — Controlador BLE UART (<code>ESP32_Puerta_BLE</code>).</li>
+        <li><strong>Módulo cargador USB-C 3.7 V con protección</strong> (x1) — Pads <code>B+/B-</code> y <code>OUT+/OUT-</code>.</li>
+        <li><strong>Batería LiPo o 18650 3.7 V</strong> (x1) — Alimentación principal.</li>
+        <li><strong>Switch general SPST/SPDT</strong> (x1) — Encendido y apagado en serie con <code>OUT+</code>.</li>
+        <li><strong>Regulador LDO HT7330 (TO-92)</strong> (x1) — Salida fija de 3.0 V en reemplazo de la pila CR2032.</li>
+        <li><strong>Optoacoplador PC817 DIP-4</strong> (x1) — Aislamiento del disparo RF desde <code>GPIO4</code>.</li>
+        <li><strong>Push botón manual (NO)</strong> (x1) — En paralelo con pines 3 y 4 del PC817 sobre <code>S1</code> y <code>S2</code>.</li>
+        <li><strong>Resistencias y capacitores:</strong> <code>470 Ω</code> (x1), <code>100 kΩ</code> (x2), <code>100 nF</code> (x1), <code>10 µF</code> (x2).</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Tabla de Conexiones</h2>
+      <table>
+        <thead>
+          <tr><th>Etapa</th><th>Origen</th><th>Destino</th><th>Notas</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Batería</td><td>LiPo/18650 (+ / -)</td><td><code>B+</code> / <code>B-</code> del cargador</td><td>No conectar en <code>OUT+/OUT-</code></td></tr>
+          <tr><td>Switch ON/OFF</td><td><code>OUT+</code> del cargador</td><td>Entrada del switch → bus <code>Switched 3.7V</code></td><td>Permite cargar estando apagado</td></tr>
+          <tr><td>Masa común</td><td><code>OUT-</code> del cargador</td><td><code>GND</code> ESP32-C3, HT7330, divisor y (-) RF</td><td>No puentear <code>B-</code> con <code>OUT-</code></td></tr>
+          <tr><td>Telemetría</td><td><code>Switched 3.7V</code> → <code>100 kΩ</code></td><td><code>GPIO2</code> (ADC) → <code>100 kΩ</code> + <code>100 nF</code> a GND</td><td>Máximo seguro &lt; 3.3 V</td></tr>
+          <tr><td>Regulador 3.0 V</td><td><code>Switched 3.7V</code> → HT7330 <code>VIN</code></td><td><code>VOUT</code> (+3.0 V) → <code>(+) 3.0V IN</code> del RF</td><td>Capacitores <code>10 µF</code> en VIN/VOUT</td></tr>
+          <tr><td>Disparo BLE</td><td><code>GPIO4</code> → <code>470 Ω</code></td><td>PC817 Pin 1 (Ánodo); Pin 2 (Cátodo) a GND</td><td>Pulso de 650 ms</td></tr>
+          <tr><td>Botón RF / Manual</td><td>PC817 Pin 4 / Pin 3 + Push botón (NO)</td><td>Contactos <code>S1</code> y <code>S2</code> del control RF</td><td>No conectar el botón a <code>GPIO4</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>4. Código ESP32-C3 Super Mini (BLE + Pulso + Telemetría VBAT)</h2>
+      <pre><code>#include &lt;NimBLEDevice.h&gt;
+
+#define PIN_OPTO   4
+#define PIN_VBAT   2
+#define PULSO_MS   650
+
+#define SERVICE_UUID "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
+#define RX_UUID      "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
+#define TX_UUID      "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
+
+NimBLECharacteristic *pTxChar;
+bool deviceConnected = false;
+
+float leerVbat() {
+  uint32_t sumaMv = 0;
+  for (int i = 0; i &lt; 16; i++) {
+    sumaMv += analogReadMilliVolts(PIN_VBAT);
+    delay(2);
+  }
+  return (sumaMv / 16.0f) * 2.0f / 1000.0f; // Divisor 100k / 100k
+}
+
+void enviarTelemetria() {
+  if (!deviceConnected) return;
+  String msg = "TELEM:VBAT=" + String(leerVbat(), 2) + "\n";
+  pTxChar-&gt;setValue(msg.c_str());
+  pTxChar-&gt;notify();
+}
+
+void ejecutarPulso() {
+  digitalWrite(PIN_OPTO, HIGH);
+  delay(PULSO_MS);
+  digitalWrite(PIN_OPTO, LOW);
+  enviarTelemetria();
+}
+
+class ServerCB : public NimBLEServerCallbacks {
+  void onConnect(NimBLEServer* s) override { deviceConnected = true; }
+  void onDisconnect(NimBLEServer* s) override { deviceConnected = false; NimBLEDevice::startAdvertising(); }
+};
+
+class RxCB : public NimBLECharacteristicCallbacks {
+  void onWrite(NimBLECharacteristic* c) override {
+    std::string val = c-&gt;getValue();
+    if (val.find("PULSO") != std::string::npos) ejecutarPulso();
+    else if (val.find("STATUS") != std::string::npos) enviarTelemetria();
+  }
+};
+
+void setup() {
+  pinMode(PIN_OPTO, OUTPUT);
+  digitalWrite(PIN_OPTO, LOW);
+  analogReadResolution(12);
+
+  NimBLEDevice::init("ESP32_Puerta_BLE");
+  NimBLEServer *pServer = NimBLEDevice::createServer();
+  pServer-&gt;setCallbacks(new ServerCB());
+
+  NimBLEService *pService = pServer-&gt;createService(SERVICE_UUID);
+  pTxChar = pService-&gt;createCharacteristic(TX_UUID, NIMBLE_PROPERTY::NOTIFY);
+  NimBLECharacteristic *pRxChar = pService-&gt;createCharacteristic(RX_UUID, NIMBLE_PROPERTY::WRITE);
+  pRxChar-&gt;setCallbacks(new RxCB());
+
+  pService-&gt;start();
+  NimBLEDevice::getAdvertising()-&gt;addServiceUUID(SERVICE_UUID);
+  NimBLEDevice::startAdvertising();
+}
+
+void loop() {
+  static uint32_t lastMs = 0;
+  if (deviceConnected &amp;&amp; millis() - lastMs &gt;= 5000) {
+    lastMs = millis();
+    enviarTelemetria();
+  }
+  delay(20);
+}</code></pre>
+    </div>
   </div>
 </body>
 </html>
