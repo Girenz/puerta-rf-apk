@@ -1,154 +1,668 @@
-<!doctype html>
-<html lang="es">
+<!DOCTYPE html>
+<html lang="es" class="dark">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Control RF — Manual Técnico Oficial</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control RF — Manual Técnico Interactivo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#0f172a',
+            card: '#1e293b',
+            rf: '#22c55e',
+            ldo: '#38bdf8',
+            vbat: '#f59e0b',
+            danger: '#ef4444',
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8; --ok: #22c55e; }
-    * { box-sizing: border-box; }
-    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 16px; line-height: 1.5; }
-    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    h1, h2 { margin-top: 0; color: #fff; }
-    h2 { font-size: 1.2rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .badge { display: inline-block; background: rgba(56,189,248,0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; }
-    img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); display: block; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.92rem; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--accent); font-weight: 600; }
-    pre { background: #020617; border: 1px solid var(--border); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 0.85rem; }
-    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #7dd3fc; }
-    ul { padding-left: 20px; margin: 8px 0 0; }
-    li { margin-bottom: 6px; }
-    .muted { color: var(--muted); font-size: 0.88rem; }
+    body {
+      background-color: #0f172a;
+      background-image:
+        radial-gradient(rgba(56, 189, 248, 0.07) 1px, transparent 1px),
+        radial-gradient(rgba(34, 197, 94, 0.04) 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+    .tab-btn.active {
+      background-color: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.15);
+    }
+    .view-toggle.active {
+      background-color: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    .svg-node {
+      transition: filter 0.2s ease;
+      cursor: pointer;
+    }
+    .svg-node:hover {
+      filter: brightness(1.18);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.5); }
+      50% { box-shadow: 0 0 0 12px rgba(34, 197, 94, 0); }
+    }
+    .rf-pulse-active {
+      animation: pulseGlow 0.65s ease-out;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
   </style>
 </head>
-<body>
-  <div class="container">
-    <div class="card">
-      <span class="badge">Control RF · Oficial</span>
-      <h1>Manual Técnico: Control RF (ESP32-C3 Super Mini)</h1>
-      <p class="muted">Arquitectura con batería LiPo/18650 de 3.7 V, módulo cargador USB-C con protección, switch general ON/OFF, regulador LDO HT7330 (3.0 V), optoacoplador PC817 y telemetría VBAT en GPIO2.</p>
-    </div>
+<body class="text-slate-100 min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
 
-    <div class="card">
-      <h2>1. Diagrama Oficial de Conexión</h2>
-      <p class="muted">Imagen cargada desde <code>./resources/diagrama-oficial.jpg</code> (si no carga en GitHub Pages o vista previa local, confirma que la carpeta <code>resources/</code> esté al mismo nivel que <code>www/</code>).</p>
-      <img src="./resources/diagrama-oficial.jpg" alt="Diagrama oficial Control RF con cargador USB-C, ESP32-C3 Super Mini, HT7330, PC817 y contactos S1/S2" />
-    </div>
-
-    <div class="card">
-      <h2>2. Lista de Componentes</h2>
-      <ul>
-        <li><strong>ESP32-C3 Super Mini</strong> (x1) — Controlador BLE UART (<code>ESP32_Puerta_BLE</code>).</li>
-        <li><strong>Módulo cargador USB-C 3.7 V con protección</strong> (x1) — Pads <code>B+/B-</code> y <code>OUT+/OUT-</code>.</li>
-        <li><strong>Batería LiPo o 18650 3.7 V</strong> (x1) — Alimentación principal.</li>
-        <li><strong>Switch general SPST/SPDT</strong> (x1) — Encendido y apagado en serie con <code>OUT+</code>.</li>
-        <li><strong>Regulador LDO HT7330 (TO-92)</strong> (x1) — Salida fija de 3.0 V en reemplazo de la pila CR2032.</li>
-        <li><strong>Optoacoplador PC817 DIP-4</strong> (x1) — Aislamiento del disparo RF desde <code>GPIO4</code>.</li>
-        <li><strong>Push botón manual (NO)</strong> (x1) — En paralelo con pines 3 y 4 del PC817 sobre <code>S1</code> y <code>S2</code>.</li>
-        <li><strong>Resistencias y capacitores:</strong> <code>470 Ω</code> (x1), <code>100 kΩ</code> (x2), <code>100 nF</code> (x1), <code>10 µF</code> (x2).</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>3. Tabla de Conexiones</h2>
-      <table>
-        <thead>
-          <tr><th>Etapa</th><th>Origen</th><th>Destino</th><th>Notas</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Batería</td><td>LiPo/18650 (+ / -)</td><td><code>B+</code> / <code>B-</code> del cargador</td><td>No conectar en <code>OUT+/OUT-</code></td></tr>
-          <tr><td>Switch ON/OFF</td><td><code>OUT+</code> del cargador</td><td>Entrada del switch → bus <code>Switched 3.7V</code></td><td>Permite cargar estando apagado</td></tr>
-          <tr><td>Masa común</td><td><code>OUT-</code> del cargador</td><td><code>GND</code> ESP32-C3, HT7330, divisor y (-) RF</td><td>No puentear <code>B-</code> con <code>OUT-</code></td></tr>
-          <tr><td>Telemetría</td><td><code>Switched 3.7V</code> → <code>100 kΩ</code></td><td><code>GPIO2</code> (ADC) → <code>100 kΩ</code> + <code>100 nF</code> a GND</td><td>Máximo seguro &lt; 3.3 V</td></tr>
-          <tr><td>Regulador 3.0 V</td><td><code>Switched 3.7V</code> → HT7330 <code>VIN</code></td><td><code>VOUT</code> (+3.0 V) → <code>(+) 3.0V IN</code> del RF</td><td>Capacitores <code>10 µF</code> en VIN/VOUT</td></tr>
-          <tr><td>Disparo BLE</td><td><code>GPIO4</code> → <code>470 Ω</code></td><td>PC817 Pin 1 (Ánodo); Pin 2 (Cátodo) a GND</td><td>Pulso de 650 ms</td></tr>
-          <tr><td>Botón RF / Manual</td><td>PC817 Pin 4 / Pin 3 + Push botón (NO)</td><td>Contactos <code>S1</code> y <code>S2</code> del control RF</td><td>No conectar el botón a <code>GPIO4</code></td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <h2>4. Código ESP32-C3 Super Mini (BLE + Pulso + Telemetría VBAT)</h2>
-      <pre><code>#include &lt;NimBLEDevice.h&gt;
-
-#define PIN_OPTO   4
-#define PIN_VBAT   2
-#define PULSO_MS   650
-
-#define SERVICE_UUID "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
-#define RX_UUID      "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"
-#define TX_UUID      "6E400003-B5A3-F393-E0A9-E50E24DCCA9E"
-
-NimBLECharacteristic *pTxChar;
-bool deviceConnected = false;
-
-float leerVbat() {
-  uint32_t sumaMv = 0;
-  for (int i = 0; i &lt; 16; i++) {
-    sumaMv += analogReadMilliVolts(PIN_VBAT);
-    delay(2);
-  }
-  return (sumaMv / 16.0f) * 2.0f / 1000.0f; // Divisor 100k / 100k
-}
-
-void enviarTelemetria() {
-  if (!deviceConnected) return;
-  String msg = "TELEM:VBAT=" + String(leerVbat(), 2) + "\n";
-  pTxChar-&gt;setValue(msg.c_str());
-  pTxChar-&gt;notify();
-}
-
-void ejecutarPulso() {
-  digitalWrite(PIN_OPTO, HIGH);
-  delay(PULSO_MS);
-  digitalWrite(PIN_OPTO, LOW);
-  enviarTelemetria();
-}
-
-class ServerCB : public NimBLEServerCallbacks {
-  void onConnect(NimBLEServer* s) override { deviceConnected = true; }
-  void onDisconnect(NimBLEServer* s) override { deviceConnected = false; NimBLEDevice::startAdvertising(); }
-};
-
-class RxCB : public NimBLECharacteristicCallbacks {
-  void onWrite(NimBLECharacteristic* c) override {
-    std::string val = c-&gt;getValue();
-    if (val.find("PULSO") != std::string::npos) ejecutarPulso();
-    else if (val.find("STATUS") != std::string::npos) enviarTelemetria();
-  }
-};
-
-void setup() {
-  pinMode(PIN_OPTO, OUTPUT);
-  digitalWrite(PIN_OPTO, LOW);
-  analogReadResolution(12);
-
-  NimBLEDevice::init("ESP32_Puerta_BLE");
-  NimBLEServer *pServer = NimBLEDevice::createServer();
-  pServer-&gt;setCallbacks(new ServerCB());
-
-  NimBLEService *pService = pServer-&gt;createService(SERVICE_UUID);
-  pTxChar = pService-&gt;createCharacteristic(TX_UUID, NIMBLE_PROPERTY::NOTIFY);
-  NimBLECharacteristic *pRxChar = pService-&gt;createCharacteristic(RX_UUID, NIMBLE_PROPERTY::WRITE);
-  pRxChar-&gt;setCallbacks(new RxCB());
-
-  pService-&gt;start();
-  NimBLEDevice::getAdvertising()-&gt;addServiceUUID(SERVICE_UUID);
-  NimBLEDevice::startAdvertising();
-}
-
-void loop() {
-  static uint32_t lastMs = 0;
-  if (deviceConnected &amp;&amp; millis() - lastMs &gt;= 5000) {
-    lastMs = millis();
-    enviarTelemetria();
-  }
-  delay(20);
-}</code></pre>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 border border-sky-400/50 text-sky-200 shadow-2xl text-sm font-medium">
+      <span class="w-2.5 h-2.5 rounded-full bg-rf animate-pulse"></span>
+      <span id="toast-msg">Listo</span>
     </div>
   </div>
+
+  <header class="sticky top-0 z-40 border-b border-slate-800/90 bg-[#0f172a]/92 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-black border border-slate-600/80 flex items-center justify-center shadow-lg shrink-0 p-1.5" title="Josué Sánchez">
+          <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Logo JS - Josué Sánchez">
+            <rect width="100" height="100" rx="14" fill="#000000"/>
+            <path d="M40 10 H48 V48 C48 64 38 72 22 72 C14 72 8 68 8 60 V51 H20 V58 C20 61 23 62 27 62 C33 62 36 58 36 49 V10 Z" fill="#ffffff"/>
+            <polygon points="73,6 76,6 24,94 21,94" fill="#ffffff"/>
+            <path d="M90 36 H77 C77 30 72 26 65 26 C57 26 53 29 53 34 C53 39 58 41 68 43 C82 46 92 52 92 66 C92 81 80 90 62 90 C44 90 35 81 35 67 H48 C48 75 53 79 62 79 C72 79 78 75 78 67 C78 61 73 58 62 56 C48 53 39 47 39 34 C39 21 50 14 66 14 C81 14 90 23 90 36 Z" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Control RF</h1>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-sky-500/15 text-sky-300 border border-sky-400/30 font-mono">ESP32-C3 Super Mini</span>
+            <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-mono">S1 / S2</span>
+          </div>
+          <p class="text-xs text-slate-400">Manual Técnico Interactivo • por <span class="text-white font-semibold">Josué Sánchez</span></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-[11px] font-mono text-slate-300 flex-wrap">
+        <button id="download-html-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 font-semibold transition cursor-pointer">
+          <span>⬇ Descargar HTML</span>
+        </button>
+        <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1e293b] border border-slate-700/80">
+          <span class="w-2 h-2 rounded-full bg-rf"></span> BLE / RF
+        </span>
+        <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1e293b] border border-slate-700/80">
+          <span class="w-2 h-2 rounded-full bg-ldo"></span> 3.0V LDO
+        </span>
+        <span class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1e293b] border border-slate-700/80">
+          <span class="w-2 h-2 rounded-full bg-vbat"></span> 3.7V LiPo
+        </span>
+      </div>
+    </div>
+
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-3 overflow-x-auto">
+      <div class="flex items-center gap-2 min-w-max">
+        <button data-tab="resumen" class="tab-btn active px-3.5 py-2 rounded-xl border border-slate-700/80 bg-[#1e293b] text-slate-300 text-xs sm:text-sm font-medium transition hover:border-slate-500">
+          1. Resumen y Diagrama
+        </button>
+        <button data-tab="bom" class="tab-btn px-3.5 py-2 rounded-xl border border-slate-700/80 bg-[#1e293b] text-slate-300 text-xs sm:text-sm font-medium transition hover:border-slate-500">
+          2. Lista de Materiales (BOM)
+        </button>
+        <button data-tab="conexiones" class="tab-btn px-3.5 py-2 rounded-xl border border-slate-700/80 bg-[#1e293b] text-slate-300 text-xs sm:text-sm font-medium transition hover:border-slate-500">
+          3. Conexiones Pin a Pin
+        </button>
+        <button data-tab="firmware" class="tab-btn px-3.5 py-2 rounded-xl border border-slate-700/80 bg-[#1e293b] text-slate-300 text-xs sm:text-sm font-medium transition hover:border-slate-500">
+          4. Firmware ESP32-C3
+        </button>
+        <button data-tab="simulador" class="tab-btn px-3.5 py-2 rounded-xl border border-slate-700/80 bg-[#1e293b] text-slate-300 text-xs sm:text-sm font-medium transition hover:border-slate-500">
+          5. Simulador VBAT y RF
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <section id="tab-resumen" class="tab-panel space-y-6">
+      <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-white">Arquitectura BLE-a-RF Oficial</h2>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Batería 3.7V → Cargador USB-C (<span class="font-mono text-amber-300">B+/B-</span>, <span class="font-mono text-amber-300">OUT+/OUT-</span>) → Switch ON/OFF → <span class="font-mono text-sky-300">ESP32-C3</span> + <span class="font-mono text-sky-300">HT7330 3.0V</span> + <span class="font-mono text-emerald-300">PC817</span> (∥ <span class="font-mono text-emerald-300">S1/S2</span>).
+            </p>
+          </div>
+          <div class="inline-flex rounded-xl bg-[#0f172a] border border-slate-700 p-1 shrink-0 self-start">
+            <button id="btn-show-svg" class="view-toggle active px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 transition">
+              Esquema SVG Interactivo
+            </button>
+            <button id="btn-show-img" class="view-toggle px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 transition">
+              Imagen Oficial (JPG)
+            </button>
+          </div>
+        </div>
+
+        <div id="view-official-img" class="hidden rounded-xl bg-[#0f172a] border border-slate-700/80 p-3 sm:p-4 mb-2">
+          <div class="relative rounded-lg overflow-hidden bg-[#020617] border border-slate-800 min-h-[180px] flex items-center justify-center">
+            <img
+              id="official-diagram-img"
+              src="./resources/diagrama-oficial.jpg"
+              alt="Diagrama oficial Control RF con cargador USB-C, ESP32-C3 Super Mini, HT7330, PC817 y contactos S1 y S2"
+              class="w-full max-h-[540px] object-contain"
+              onerror="handleDiagramFallback(this)"
+            />
+            <div id="official-diagram-fallback" class="hidden p-6 text-center max-w-xl space-y-2">
+              <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 font-mono font-bold text-base">JPG</div>
+              <h3 class="text-sm font-bold text-white">Imagen local no disponible</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">Usa la vista <strong>Esquema SVG Interactivo</strong> en cualquier momento.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-svg-wrap" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 w-full overflow-x-auto rounded-xl bg-[#0f172a] border border-slate-700/80 p-3 sm:p-4">
+            <div class="flex items-center justify-between mb-2 px-1">
+              <span class="text-xs font-mono text-slate-400">Haz clic en cualquier bloque para inspeccionarlo</span>
+              <span class="text-[11px] font-mono text-emerald-400">433 MHz • NimBLE</span>
+            </div>
+            <svg viewBox="0 0 940 360" class="w-full min-w-[760px] h-auto" role="img" aria-label="Diagrama esquemático interactivo Control RF">
+              <defs>
+                <marker id="arrG" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#22c55e" /></marker>
+                <marker id="arrB" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#38bdf8" /></marker>
+                <marker id="arrA" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L8,3 z" fill="#f59e0b" /></marker>
+              </defs>
+              <line x1="172" y1="242" x2="225" y2="242" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrA)" />
+              <text x="198" y="230" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="JetBrains Mono">OUT+</text>
+              <line x1="300" y1="205" x2="300" y2="132" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrA)" />
+              <text x="255" y="170" fill="#fbbf24" font-size="9" font-family="JetBrains Mono">Bus 3.7–4.2V</text>
+              <path d="M300 176 L412 176 L412 118 L378 118" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrA)" />
+              <text x="412" y="191" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="JetBrains Mono">100k/100k + 100nF</text>
+              <line x1="378" y1="242" x2="442" y2="242" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrA)" />
+              <text x="410" y="230" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="JetBrains Mono">VIN+10µF</text>
+              <path d="M582 242 L732 242 L732 135" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrB)" />
+              <text x="657" y="230" text-anchor="middle" fill="#7dd3fc" font-size="9" font-family="JetBrains Mono">VOUT 3.0V + 10µF</text>
+              <line x1="158" y1="88" x2="225" y2="88" stroke="#22c55e" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrG)" />
+              <text x="191" y="76" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">BLE UART</text>
+              <line x1="378" y1="88" x2="442" y2="88" stroke="#22c55e" stroke-width="2.5" marker-end="url(#arrG)" />
+              <text x="410" y="76" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">GPIO4+470Ω</text>
+              <line x1="582" y1="74" x2="650" y2="74" stroke="#22c55e" stroke-width="2.2" marker-end="url(#arrG)" />
+              <text x="616" y="64" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">Pin 4 → S1</text>
+              <line x1="582" y1="104" x2="650" y2="104" stroke="#22c55e" stroke-width="2.2" marker-end="url(#arrG)" />
+              <text x="616" y="119" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">Pin 3 → S2</text>
+              <path d="M512 130 L512 162 L570 162" fill="none" stroke="#22c55e" stroke-width="1.8" stroke-dasharray="4,2" />
+              <text x="512" y="177" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">Push Botón NO (∥ S1/S2)</text>
+              <line x1="812" y1="88" x2="846" y2="88" stroke="#22c55e" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#arrG)" />
+              <text x="829" y="76" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">RF</text>
+              <line x1="95" y1="280" x2="95" y2="318" stroke="#64748b" stroke-width="2" />
+              <line x1="95" y1="318" x2="732" y2="318" stroke="#64748b" stroke-width="2" />
+              <line x1="512" y1="280" x2="512" y2="318" stroke="#64748b" stroke-width="2" />
+              <text x="415" y="338" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">GND / Masa Común desde OUT- del cargador (no puentear B- con OUT-)</text>
+              <g class="svg-node" data-info="app">
+                <rect x="20" y="48" width="136" height="80" rx="12" fill="#1e293b" stroke="#22c55e" stroke-width="2" />
+                <text x="88" y="77" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">App Control RF</text>
+                <text x="88" y="96" text-anchor="middle" fill="#94a3b8" font-size="10">BLE Central</text>
+                <text x="88" y="113" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">PULSO • STATUS</text>
+              </g>
+              <g class="svg-node" data-info="esp32">
+                <rect x="228" y="48" width="150" height="80" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+                <text x="303" y="76" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">ESP32-C3 Super Mini</text>
+                <text x="303" y="95" text-anchor="middle" fill="#94a3b8" font-size="10">ESP32_Puerta_BLE</text>
+                <text x="303" y="113" text-anchor="middle" fill="#7dd3fc" font-size="9" font-family="JetBrains Mono">GPIO4 • GPIO2 ADC</text>
+              </g>
+              <g class="svg-node" data-info="pc817">
+                <rect x="444" y="48" width="138" height="80" rx="12" fill="#1e293b" stroke="#22c55e" stroke-width="2" />
+                <text x="513" y="76" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">PC817 Opto</text>
+                <text x="513" y="95" text-anchor="middle" fill="#94a3b8" font-size="10">Pin 1-2 / Pin 3-4</text>
+                <text x="513" y="113" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">Aislamiento 650ms</text>
+              </g>
+              <g class="svg-node" data-info="txrf">
+                <rect x="652" y="48" width="160" height="85" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+                <text x="732" y="74" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">Control RF 433 MHz</text>
+                <text x="732" y="92" text-anchor="middle" fill="#94a3b8" font-size="10">Reemplazo CR2032</text>
+                <text x="732" y="110" text-anchor="middle" fill="#7dd3fc" font-size="9" font-family="JetBrains Mono">(+) 3.0V • S1 / S2</text>
+              </g>
+              <g class="svg-node" data-info="rxrf">
+                <rect x="848" y="48" width="76" height="85" rx="12" fill="#1e293b" stroke="#22c55e" stroke-width="2" />
+                <text x="886" y="78" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">Receptor</text>
+                <text x="886" y="96" text-anchor="middle" fill="#94a3b8" font-size="9">Relé RF</text>
+                <text x="886" y="113" text-anchor="middle" fill="#4ade80" font-size="9" font-family="JetBrains Mono">Portón</text>
+              </g>
+              <g class="svg-node" data-info="tp4056">
+                <rect x="20" y="205" width="152" height="75" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
+                <text x="96" y="232" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">Cargador USB-C</text>
+                <text x="96" y="250" text-anchor="middle" fill="#94a3b8" font-size="10">B+/B- → LiPo 3.7V</text>
+                <text x="96" y="266" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="JetBrains Mono">OUT+/OUT- protegida</text>
+              </g>
+              <g class="svg-node" data-info="switch">
+                <rect x="228" y="205" width="150" height="75" rx="12" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
+                <text x="303" y="232" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">Switch SPST/SPDT</text>
+                <text x="303" y="250" text-anchor="middle" fill="#94a3b8" font-size="10">ON/OFF General</text>
+                <text x="303" y="266" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="JetBrains Mono">En serie con OUT+</text>
+              </g>
+              <g class="svg-node" data-info="ldo">
+                <rect x="444" y="205" width="138" height="75" rx="12" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+                <text x="513" y="232" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">HT7330 TO-92</text>
+                <text x="513" y="250" text-anchor="middle" fill="#94a3b8" font-size="10">LDO ultra bajo Iq</text>
+                <text x="513" y="266" text-anchor="middle" fill="#7dd3fc" font-size="9" font-family="JetBrains Mono">VOUT = 3.0V</text>
+              </g>
+            </svg>
+          </div>
+
+          <aside class="bg-[#0f172a] border border-slate-700/80 rounded-xl p-5 flex flex-col justify-between shadow-lg">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[11px] font-semibold mb-3 border border-sky-400/30">Inspector de bloque</span>
+              <h3 id="block-title" class="text-lg font-bold text-white mb-2">ESP32-C3 Super Mini</h3>
+              <p id="block-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-4">
+                Microcontrolador BLE que anuncia <span class="font-mono text-emerald-400">ESP32_Puerta_BLE</span>. Emite pulsos de 650 ms en <span class="font-mono text-emerald-400">GPIO4</span> hacia el optoacoplador PC817 y lee la batería por divisor resistivo en <span class="font-mono text-amber-300">GPIO2</span>.
+              </p>
+              <ul id="block-specs" class="space-y-1.5 text-xs font-mono text-slate-300 bg-[#1e293b] p-3.5 rounded-xl border border-slate-700/80">
+                <li>• Alimentación: Bus 3.7–4.2V en VIN</li>
+                <li>• Disparo: GPIO4 → 470Ω → PC817</li>
+                <li>• ADC VBAT: GPIO2 (100k/100k + 100nF)</li>
+              </ul>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400">
+              Regla crítica: El botón manual (NO) va en paralelo sobre <strong>S1 y S2</strong> (pines 3 y 4 del PC817), nunca conectado a GPIO4.
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-bom" class="tab-panel hidden space-y-6">
+      <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-xl font-bold text-white">Lista de Materiales (BOM) Interactiva</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Marca cada insumo conforme lo consigas. Se guarda en <span class="font-mono text-sky-300">localStorage</span>.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <div class="text-xs text-slate-400">Progreso</div>
+              <div id="bom-progress-text" class="text-sm font-bold text-emerald-400 font-mono">0 / 13 (0%)</div>
+            </div>
+            <button id="bom-reset" class="px-3 py-1.5 rounded-lg bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 transition">Reiniciar</button>
+          </div>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-[#0f172a] border border-slate-700/80 overflow-hidden mb-5">
+          <div id="bom-progress-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-green-400 w-0 transition-all duration-300"></div>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0f172a]">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-[#1e293b]/90 text-slate-300 text-xs uppercase tracking-wider border-b border-slate-700">
+                <th class="p-3 w-12 text-center">Listo</th>
+                <th class="p-3">Componente</th>
+                <th class="p-3 w-20 text-center">Cant.</th>
+                <th class="p-3">Función en el circuito</th>
+              </tr>
+            </thead>
+            <tbody id="bom-table-body" class="divide-y divide-slate-800 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-conexiones" class="tab-panel hidden space-y-6">
+      <div class="p-4 rounded-2xl bg-red-500/10 border border-red-500/40 flex items-start gap-3">
+        <span class="text-red-400 font-bold text-lg leading-none mt-0.5">⚠</span>
+        <div class="text-xs sm:text-sm text-red-200 leading-relaxed">
+          <strong>Seguridad de GPIO4 y polaridad PC817:</strong> El push botón manual (NO) debe conectarse <strong>únicamente en paralelo con los pines 3 (Emisor) y 4 (Colector) del PC817</strong> sobre los bornes <strong>S1 y S2</strong> del control RF. <strong>NUNCA</strong> lo conectes a <span class="font-mono">GPIO4</span>.
+        </div>
+      </div>
+      <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <h2 class="text-xl font-bold text-white mb-1">Tabla de Conexiones Pin a Pin</h2>
+        <div class="overflow-x-auto rounded-xl border border-slate-700/80 bg-[#0f172a] mt-4">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#1e293b]/90 text-slate-300 text-xs uppercase tracking-wider border-b border-slate-700">
+                <th class="p-3">Etapa</th>
+                <th class="p-3">Origen</th>
+                <th class="p-3">Destino</th>
+                <th class="p-3">Notas / Verificación</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 text-slate-200">
+              <tr><td class="p-3 font-semibold text-amber-400">Carga USB-C</td><td class="p-3 font-mono text-xs">USB-C / IN+ IN-</td><td class="p-3 font-mono text-xs">Fuente 5V USB</td><td class="p-3 text-slate-400">Solo entrada de carga.</td></tr>
+              <tr><td class="p-3 font-semibold text-amber-400">Batería 3.7V</td><td class="p-3 font-mono text-xs">LiPo / 18650</td><td class="p-3 font-mono text-xs">Cargador B+ / B-</td><td class="p-3 text-slate-400">Respeta polaridad.</td></tr>
+              <tr><td class="p-3 font-semibold text-amber-400">Switch General</td><td class="p-3 font-mono text-xs">Cargador OUT+</td><td class="p-3 font-mono text-xs">Switch → Bus 3.7V</td><td class="p-3 text-slate-400">En serie sobre OUT+.</td></tr>
+              <tr><td class="p-3 font-semibold text-slate-300">GND</td><td class="p-3 font-mono text-xs">Cargador OUT-</td><td class="p-3 font-mono text-xs">ESP32, HT7330, RF (-)</td><td class="p-3 text-slate-400">No puentear B- con OUT-.</td></tr>
+              <tr><td class="p-3 font-semibold text-sky-400">HT7330</td><td class="p-3 font-mono text-xs">VOUT (3.0V)</td><td class="p-3 font-mono text-xs">(+) CR2032 Control RF</td><td class="p-3 text-slate-400">10µF en VIN y VOUT.</td></tr>
+              <tr><td class="p-3 font-semibold text-emerald-400">PC817</td><td class="p-3 font-mono text-xs">GPIO4 → 470Ω</td><td class="p-3 font-mono text-xs">Pin 1; Pin 3/4 → S1/S2</td><td class="p-3 text-slate-400">Push NO en paralelo a 3/4.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-firmware" class="tab-panel hidden space-y-6">
+      <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-white">Firmware Completo ESP32-C3 Super Mini</h2>
+            <p class="text-xs sm:text-sm text-slate-400">NimBLE UART • <span class="font-mono text-emerald-400">PULSO</span> (650 ms) • <span class="font-mono text-amber-300">TELEM:VBAT</span>.</p>
+          </div>
+          <button id="copy-code-btn" class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs sm:text-sm font-semibold transition shrink-0">Copiar código</button>
+        </div>
+        <div class="rounded-xl bg-[#020617] border border-slate-700/80 overflow-hidden">
+          <pre class="p-4 sm:p-5 overflow-x-auto text-xs sm:text-[13px] font-mono text-slate-200 leading-relaxed"><code id="esp32-code">#include &lt;Arduino.h&gt;
+#include &lt;NimBLEDevice.h&gt;
+
+static constexpr const char* DEVICE_NAME  = "ESP32_Puerta_BLE";
+static constexpr const char* SERVICE_UUID = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
+static constexpr const char* CHAR_RX_UUID = "6E400002-B5A3-F393-E0A9-E50E24DCCA9E";
+static constexpr const char* CHAR_TX_UUID = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E";
+static constexpr int PIN_OPTO_EMISOR = 4;
+static constexpr int PIN_VBAT_ADC    = 2;
+static constexpr int PIN_LED_BUILT   = 8;
+static constexpr uint32_t PULSE_MS   = 650;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_OPTO_EMISOR, OUTPUT);
+  pinMode(PIN_LED_BUILT, OUTPUT);
+  digitalWrite(PIN_OPTO_EMISOR, LOW);
+  digitalWrite(PIN_LED_BUILT, HIGH);
+  analogReadResolution(12);
+  analogSetPinAttenuation(PIN_VBAT_ADC, ADC_11db);
+  NimBLEDevice::init(DEVICE_NAME);
+}
+
+void loop() { delay(50); }</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-simulador" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <h2 class="text-xl font-bold text-white">Simulador VBAT y Pulso RF</h2>
+              <p class="text-xs text-slate-400">Simula enlace BLE con <span class="font-mono text-sky-300">ESP32_Puerta_BLE</span>.</p>
+            </div>
+            <button id="sim-conn-btn" class="px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-bold transition">CONECTAR</button>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono">
+            <span id="sim-conn-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+            <span id="sim-conn-status" class="text-slate-400">DESCONECTADO</span>
+          </div>
+          <div id="sim-low-alert" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/50 text-red-200 text-xs font-medium">
+            ⚠ Batería baja (&lt; 3.40 V). Recarga por USB-C.
+          </div>
+          <div class="space-y-2">
+            <div class="flex justify-between text-sm font-mono">
+              <span class="text-slate-300">Batería LiPo (VBAT)</span>
+              <span id="sim-vbat-label" class="text-amber-400 font-bold">3.85 V</span>
+            </div>
+            <input id="sim-vbat-slider" type="range" min="3.20" max="4.20" step="0.01" value="3.85" class="w-full accent-amber-400 cursor-pointer h-2 bg-[#0f172a] rounded-lg" />
+          </div>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-700/80"><div class="text-[11px] text-slate-400 mb-1">GPIO2</div><div id="sim-gpio2" class="text-lg font-bold font-mono text-sky-400">1.93 V</div></div>
+            <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-700/80"><div class="text-[11px] text-slate-400 mb-1">Carga</div><div id="sim-pct" class="text-lg font-bold font-mono text-emerald-400">65%</div></div>
+            <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-700/80"><div class="text-[11px] text-slate-400 mb-1">HT7330</div><div class="text-lg font-bold font-mono text-sky-300">3.00 V</div></div>
+          </div>
+          <div class="p-3 rounded-xl bg-[#0f172a] border border-slate-700/80 font-mono text-xs text-amber-300 flex items-center justify-between gap-2">
+            <span class="text-slate-500">Trama TX:</span>
+            <span id="sim-frame">TELEM:VBAT=3.85,OPTO=GPIO4</span>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <button id="sim-pulse-btn" class="flex-1 min-w-[160px] py-3 px-4 rounded-xl bg-rf hover:bg-green-500 text-slate-950 font-extrabold text-sm transition">PULSO RF (650 ms)</button>
+            <button id="sim-status-btn" class="py-3 px-4 rounded-xl bg-[#0f172a] hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition">STATUS</button>
+          </div>
+        </div>
+
+        <div class="bg-[#1e293b] border border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-base font-bold text-white">Registro BLE</h3>
+            <button id="sim-clear-log" class="px-3 py-1 rounded-lg bg-[#0f172a] border border-slate-700 text-xs text-slate-300">Limpiar</button>
+          </div>
+          <div id="sim-log" class="flex-1 min-h-[220px] max-h-[320px] overflow-y-auto rounded-xl bg-[#020617] border border-slate-700/80 p-3 font-mono text-xs space-y-1">
+            <div class="text-slate-500">[INIT] Simulador listo.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-8 border-t border-slate-800/80">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-black border border-slate-700 flex items-center justify-center shrink-0 p-1">
+          <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect width="100" height="100" rx="14" fill="#000000"/>
+            <path d="M40 10 H48 V48 C48 64 38 72 22 72 C14 72 8 68 8 60 V51 H20 V58 C20 61 23 62 27 62 C33 62 36 58 36 49 V10 Z" fill="#ffffff"/>
+            <polygon points="73,6 76,6 24,94 21,94" fill="#ffffff"/>
+            <path d="M90 36 H77 C77 30 72 26 65 26 C57 26 53 29 53 34 C53 39 58 41 68 43 C82 46 92 52 92 66 C92 81 80 90 62 90 C44 90 35 81 35 67 H48 C48 75 53 79 62 79 C72 79 78 75 78 67 C78 61 73 58 62 56 C48 53 39 47 39 34 C39 21 50 14 66 14 C81 14 90 23 90 36 Z" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs sm:text-sm font-bold text-white">© 2027 Josué Sánchez — Todos los derechos reservados</p>
+          <p class="text-[11px] text-slate-400">Diseño, documentación técnica y desarrollo interactivo de <span class="text-sky-300 font-semibold">Control RF</span>.</p>
+        </div>
+      </div>
+      <div class="text-[11px] text-slate-500 font-mono">ESP32-C3 Super Mini • Cargador USB-C • HT7330 3.0V • PC817 (S1/S2)</div>
+    </div>
+  </footer>
+
+  <script>
+    function handleDiagramFallback(img) {
+      img.classList.add('hidden');
+      document.getElementById('official-diagram-fallback')?.classList.remove('hidden');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden', 'translate-y-4', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2400);
+    }
+
+    document.getElementById('download-html-btn')?.addEventListener('click', () => {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'control_rf_manual.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Descargando control_rf_manual.html...');
+    });
+
+    const btnShowSvg = document.getElementById('btn-show-svg');
+    const btnShowImg = document.getElementById('btn-show-img');
+    const viewOfficialImg = document.getElementById('view-official-img');
+    const viewSvgWrap = document.getElementById('view-svg-wrap');
+
+    btnShowSvg?.addEventListener('click', () => {
+      btnShowSvg.classList.add('active');
+      btnShowImg.classList.remove('active');
+      viewSvgWrap.classList.remove('hidden');
+      viewOfficialImg.classList.add('hidden');
+    });
+
+    btnShowImg?.addEventListener('click', () => {
+      btnShowImg.classList.add('active');
+      btnShowSvg.classList.remove('active');
+      viewOfficialImg.classList.remove('hidden');
+      viewSvgWrap.classList.add('hidden');
+    });
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        tabPanels.forEach(p => p.classList.toggle('hidden', p.id !== `tab-${target}`));
+      });
+    });
+
+    const blockInfo = {
+      app: { title: 'App Control RF', desc: 'Envía PULSO y STATUS por BLE hacia ESP32_Puerta_BLE.', specs: ['• UUID UART: 6E400001-...', '• Comandos: PULSO / STATUS'] },
+      esp32: { title: 'ESP32-C3 Super Mini', desc: 'Pulso de 650 ms en GPIO4 y lectura ADC VBAT en GPIO2.', specs: ['• VIN: 3.7–4.2V', '• GPIO4 → 470Ω → PC817'] },
+      pc817: { title: 'PC817 Optoacoplador', desc: 'Aísla GPIO4 del control RF; push NO en paralelo a pines 3 y 4.', specs: ['• Pin 4 → S1 / Pin 3 → S2'] },
+      txrf: { title: 'Control RF 433 MHz', desc: 'Alimentado a 3.0V estables desde HT7330.', specs: ['• (+) 3.0V LDO', '• S1 / S2'] },
+      rxrf: { title: 'Receptor RF', desc: 'Relé momentáneo en el portón.', specs: ['• 433 MHz'] },
+      tp4056: { title: 'Cargador USB-C', desc: 'Celda en B+/B-, carga protegida en OUT+/OUT-.', specs: ['• Protección LiPo 3.7V'] },
+      switch: { title: 'Switch General', desc: 'En serie sobre OUT+.', specs: ['• ON/OFF general'] },
+      ldo: { title: 'HT7330 TO-92', desc: 'Regulador fijo 3.0V con 10µF en entrada y salida.', specs: ['• VOUT = 3.0V'] }
+    };
+
+    document.querySelectorAll('.svg-node').forEach(node => {
+      node.addEventListener('click', () => {
+        const info = blockInfo[node.getAttribute('data-info')];
+        if (!info) return;
+        document.getElementById('block-title').textContent = info.title;
+        document.getElementById('block-desc').textContent = info.desc;
+        document.getElementById('block-specs').innerHTML = info.specs.map(s => `<li>${s}</li>`).join('');
+      });
+    });
+
+    const bomItems = [
+      { id: 'esp32', name: 'ESP32-C3 Super Mini', qty: 1, role: 'Microcontrolador BLE' },
+      { id: 'tp4056', name: 'Módulo cargador USB-C 3.7V', qty: 1, role: 'Carga y protección' },
+      { id: 'lipo', name: 'Batería LiPo / 18650 3.7V', qty: 1, role: 'Alimentación principal' },
+      { id: 'spst', name: 'Switch general SPST/SPDT', qty: 1, role: 'Corte en OUT+' },
+      { id: 'push', name: 'Push botón manual (NO)', qty: 1, role: 'Paralelo a PC817 en S1/S2' },
+      { id: 'ht7330', name: 'HT7330 TO-92 (3.0V)', qty: 2, role: 'Reemplazo CR2032' },
+      { id: 'pc817', name: 'PC817 DIP-4', qty: 2, role: 'Aislamiento' },
+      { id: 'r470', name: 'Resistor 470 Ω', qty: 2, role: 'Ánodo PC817' },
+      { id: 'r100k', name: 'Resistores 100 kΩ', qty: 4, role: 'Divisor VBAT' },
+      { id: 'c100n', name: 'Capacitor 100 nF', qty: 2, role: 'Filtro ADC' },
+      { id: 'c10u', name: 'Capacitores 10 µF', qty: 4, role: 'Estabilización LDO' },
+      { id: 'rfset', name: 'Control + Receptor 433 MHz', qty: 1, role: 'Enlace portón' },
+      { id: 'misc', name: 'Cable y gabinete', qty: 1, role: 'Montaje' }
+    ];
+    const STORAGE_KEY = 'control_rf_bom_v3';
+    let bomState = {};
+    try { bomState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch {}
+
+    function renderBom() {
+      const tbody = document.getElementById('bom-table-body');
+      tbody.innerHTML = bomItems.map(item => {
+        const checked = !!bomState[item.id];
+        return `<tr class="${checked ? 'bg-emerald-500/5' : 'hover:bg-slate-800/40'} transition">
+          <td class="p-3 text-center"><input type="checkbox" data-bom-id="${item.id}" ${checked ? 'checked' : ''} class="bom-check w-4 h-4 accent-green-500 cursor-pointer" /></td>
+          <td class="p-3 font-medium ${checked ? 'line-through text-slate-500' : 'text-white'}">${item.name}</td>
+          <td class="p-3 text-center font-mono text-xs text-slate-300">x${item.qty}</td>
+          <td class="p-3 text-xs text-slate-400">${item.role}</td>
+        </tr>`;
+      }).join('');
+      document.querySelectorAll('.bom-check').forEach(chk => {
+        chk.addEventListener('change', e => {
+          bomState[e.target.getAttribute('data-bom-id')] = e.target.checked;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(bomState)); } catch {}
+          renderBom();
+        });
+      });
+      const done = bomItems.filter(i => bomState[i.id]).length;
+      const pct = Math.round((done / bomItems.length) * 100);
+      document.getElementById('bom-progress-text').textContent = `${done} / ${bomItems.length} (${pct}%)`;
+      document.getElementById('bom-progress-bar').style.width = `${pct}%`;
+    }
+    document.getElementById('bom-reset')?.addEventListener('click', () => {
+      bomState = {};
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      renderBom();
+      showToast('Lista reiniciada');
+    });
+    renderBom();
+
+    document.getElementById('copy-code-btn')?.addEventListener('click', () => {
+      const codeEl = document.getElementById('esp32-code');
+      const ta = document.createElement('textarea');
+      ta.value = codeEl.textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Código copiado'); } catch { showToast('No se pudo copiar'); }
+      document.body.removeChild(ta);
+    });
+
+    let simConnected = false;
+    const connBtn = document.getElementById('sim-conn-btn');
+    const connDot = document.getElementById('sim-conn-dot');
+    const connStatus = document.getElementById('sim-conn-status');
+    const vbatSlider = document.getElementById('sim-vbat-slider');
+    const vbatLabel = document.getElementById('sim-vbat-label');
+    const gpio2El = document.getElementById('sim-gpio2');
+    const pctEl = document.getElementById('sim-pct');
+    const lowAlert = document.getElementById('sim-low-alert');
+    const frameEl = document.getElementById('sim-frame');
+    const logEl = document.getElementById('sim-log');
+    const pulseBtn = document.getElementById('sim-pulse-btn');
+
+    function appendLog(prefix, text, colorClass = 'text-slate-300') {
+      const ts = new Date().toTimeString().slice(0, 8);
+      const line = document.createElement('div');
+      line.className = colorClass;
+      line.textContent = `[${ts}] ${prefix} ${text}`;
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function updateSim() {
+      const vbat = parseFloat(vbatSlider.value);
+      const pct = Math.max(0, Math.min(100, Math.round(((vbat - 3.20) / (4.20 - 3.20)) * 100)));
+      vbatLabel.textContent = `${vbat.toFixed(2)} V`;
+      gpio2El.textContent = `${(vbat / 2).toFixed(2)} V`;
+      pctEl.textContent = `${pct}%`;
+      frameEl.textContent = `TELEM:VBAT=${vbat.toFixed(2)},OPTO=GPIO4`;
+      lowAlert.classList.toggle('hidden', vbat >= 3.40);
+    }
+
+    connBtn?.addEventListener('click', () => {
+      simConnected = !simConnected;
+      connBtn.textContent = simConnected ? 'DESCONECTAR' : 'CONECTAR';
+      connDot.className = simConnected ? 'w-2.5 h-2.5 rounded-full bg-rf animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      connStatus.textContent = simConnected ? 'CONECTADO a ESP32_Puerta_BLE' : 'DESCONECTADO';
+      connStatus.className = simConnected ? 'text-emerald-400 font-semibold' : 'text-slate-400';
+      appendLog('BLE', simConnected ? 'Enlazado con ESP32_Puerta_BLE' : 'Desconectado', simConnected ? 'text-emerald-400' : 'text-slate-400');
+    });
+
+    vbatSlider?.addEventListener('input', updateSim);
+    updateSim();
+
+    pulseBtn?.addEventListener('click', () => {
+      if (!simConnected) { showToast('Primero pulsa CONECTAR'); return; }
+      pulseBtn.classList.add('rf-pulse-active');
+      appendLog('RX ←', 'PULSO', 'text-sky-400');
+      setTimeout(() => {
+        pulseBtn.classList.remove('rf-pulse-active');
+        appendLog('TX →', 'OK:PULSO_RF (650 ms)', 'text-emerald-400');
+      }, 650);
+    });
+
+    document.getElementById('sim-status-btn')?.addEventListener('click', () => {
+      if (!simConnected) { showToast('Primero pulsa CONECTAR'); return; }
+      appendLog('TX →', frameEl.textContent, 'text-amber-300');
+    });
+
+    document.getElementById('sim-clear-log')?.addEventListener('click', () => {
+      logEl.innerHTML = '<div class="text-slate-500">[INIT] Registro limpiado.</div>';
+    });
+  </script>
 </body>
 </html>
