@@ -291,5 +291,9 @@
     btnPulse.onclick=enviarPulso;
     window.addEventListener("DOMContentLoaded",()=>{renderTelemetry();enlazar();});
   </script>
+
+<button id="btn-manual" type="button" onclick="abrirManual()" style="position:fixed;bottom:16px;right:16px;z-index:9990;padding:10px 14px;border-radius:10px;border:1px solid #38bdf8;background:#0f172a;color:#e2e8f0;font-weight:600;">Manual y diagramas</button>
+<div id="modal-manual" style="display:none;position:fixed;inset:0;background:#0f172a;z-index:9999;flex-direction:column;"><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#1e293b;border-bottom:1px solid #334155;"><strong style="color:#fff;">Manual y Diagramas — Control RF</strong><button type="button" onclick="cerrarManual()">Cerrar</button></div><iframe src="./manual.html" style="flex:1;width:100%;border:0;"></iframe></div>
+<script>function abrirManual(){document.getElementById("modal-manual").style.display="flex";}function cerrarManual(){document.getElementById("modal-manual").style.display="none";}</script>
 </body>
 </html>
