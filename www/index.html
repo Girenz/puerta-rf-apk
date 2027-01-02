@@ -114,7 +114,7 @@
       <div class="modal-head"><strong>Configuración</strong><button type="button" onclick="abrirManual()">Manual y diagramas</button><button class="btn-close" id="btnCloseModal" type="button">Cerrar</button></div>
       <div id="authPanel">
         <div class="field-row">
-          <input class="input-key" id="inputKey" type="password" placeholder="Clave de acceso" />
+          <input class="input-key" id="inputKey" type="password" placeholder="Clave de acceso" /><label style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;color:#cbd5e1;font-size:13px;cursor:pointer;"><input id="chk-mostrar-pass" type="checkbox" onchange="togglePasswordVisibility(this.checked)" /><span>Mostrar contraseña</span></label>
           <button class="btn-action" id="btnUnlock" type="button">Entrar</button>
         </div>
         <div id="authMsg" style="color:#ff8a84;font-size:0.8rem;margin-top:6px;"></div>
